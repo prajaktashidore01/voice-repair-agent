@@ -1,0 +1,37 @@
+{
+  "technicians": [["T1", "Ravi"], ["T2", "Salma"], ["T3", "Joseph"]],
+  "customers": [
+    ["C01", "Asha Verma", "+91-00000-00001", "12 Lake Road", "en"],
+    ["C02", "Imran Khan", "+91-00000-00002", "4 Station Road", "en"],
+    ["C03", "Neha Joshi", "+91-00000-00003", "88 Hill View", "en"],
+    ["C04", "Suresh Patil", "+91-00000-00004", "31 Market Yard", "en"],
+    ["C05", "Kavita Rao", "+91-00000-00005", "7 Temple Street", "en"],
+    ["C06", "Arjun Mehta", "+91-00000-00006", "19 Garden Lane", "en"],
+    ["C07", "Pooja Singh", "+91-00000-00007", "52 Ring Road", "en"],
+    ["C08", "Vikram Das", "+91-00000-00008", "3 River Side", "en"],
+    ["C09", "Meena Iyer", "+91-00000-00009", "66 College Road", "en"],
+    ["C10", "रमेश यादव", "+91-00000-00010", "21 Gandhi Nagar", "hi"],
+    ["C11", "Farah Sheikh", "+91-00000-00011", "9 Park Street", "en"],
+    ["C12", "Deepak Nair", "+91-00000-00012", "40 Tank Bund", "en"],
+    ["C13", "Lata Kulkarni", "+91-00000-00013", "15 Fort Road", "hi"],
+    ["C14", "Sanjay Gupta", "+91-00000-00014", "73 Mill Colony", "en"]
+  ],
+  "visits": [
+    ["V001", "C01", "air conditioner", "09:00-11:00", "T1"],
+    ["V002", "C02", "refrigerator", "09:00-11:00", "T2"],
+    ["V003", "C03", "washing machine", "09:00-11:00", "T3"],
+    ["V004", "C04", "microwave", "11:00-13:00", "T1"],
+    ["V005", "C05", "water purifier", "11:00-13:00", "T2"],
+    ["V006", "C06", "geyser", "11:00-13:00", "T3"],
+    ["V007", "C07", "washing machine", "14:00-16:00", "T1"],
+    ["V008", "C08", "television", "14:00-16:00", "T2"],
+    ["V009", "C09", "refrigerator", "14:00-16:00", "T3"],
+    ["V010", "C10", "air conditioner", "16:00-18:00", "T1"]
+  ],
+  "waiting_list": [
+    ["W1", "C11", "air conditioner", ["09:00-11:00", "11:00-13:00"], 2, "2026-01-05T10:00:00+05:30"],
+    ["W2", "C12", "refrigerator", ["14:00-16:00"], 1, "2026-01-06T09:00:00+05:30"],
+    ["W3", "C13", "washing machine", ["09:00-11:00"], 2, "2026-01-06T12:00:00+05:30"],
+    ["W4", "C14", "microwave", ["14:00-16:00"], 2, "2026-01-06T15:00:00+05:30"]
+  ]
+}
