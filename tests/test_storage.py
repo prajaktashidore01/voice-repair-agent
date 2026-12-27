@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from psycopg import OperationalError
 from psycopg.errors import UniqueViolation
 
 
@@ -28,3 +29,14 @@ def test_mongo_document_and_human_query(tools, call):
     saved = tools.log.call("V007")
     assert saved["transcript"][0]["who"] == "agent" and saved["extracted"]["problem"] == "It makes a loud noise"
     assert [c["subject"] for c in tools.log.human_cases()] == ["V006", "V007"], "urgent first"
+
+
+def test_a_dropped_connection_is_tried_again(tools):
+    tries = []
+
+    def work():
+        tries.append(1)
+        if len(tries) < 2:
+            raise OperationalError("server closed the connection unexpectedly")
+        return "done"
+    assert tools.db._retry(work) == "done" and len(tries) == 2

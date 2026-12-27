@@ -16,7 +16,13 @@ def get_tools():
     return tools
 
 
+@st.cache_data
+def customer_names() -> dict[str, str]:
+    return {visit: get_tools().db.visit(visit)["name"] for visit in FULL_DAY}
+
+
 tools = get_tools()
+names = customer_names()
 state = st.session_state
 
 
@@ -48,7 +54,7 @@ with st.sidebar:
     st.header("Repair visit calls")
     st.caption(f"Replies read by: {LLM_MODEL if tools.understanding.llm else 'offline rules (no API key)'}")
     st.subheader("Be the customer")
-    chosen = st.selectbox("Visit", list(FULL_DAY), format_func=lambda v: f"{v}, {tools.db.visit(v)['name']}")
+    chosen = st.selectbox("Visit", list(FULL_DAY), format_func=lambda v: f"{v}, {names[v]}")
     st.button("Call this customer", on_click=start_call, args=(chosen,), type="primary", width="stretch")
     st.subheader("Play a simulation")
     number = st.selectbox("Test case", list(TEST_CASES), format_func=lambda n: f"{n}. {TEST_CASES[n].title}")

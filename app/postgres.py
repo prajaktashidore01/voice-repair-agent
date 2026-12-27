@@ -1,6 +1,8 @@
 """PostgreSQL: customers, visits, technicians, waiting list, call responses and the schedule."""
 import json
+import time
 
+from psycopg import OperationalError
 from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
@@ -10,16 +12,30 @@ from .config import DATABASE_URL, ROOT, SLOTS, tomorrow
 
 class BookingDB:
     def __init__(self, url: str = DATABASE_URL):
-        self.pool = ConnectionPool(url, min_size=1, max_size=4, timeout=15, kwargs={"row_factory": dict_row},
+        self.pool = ConnectionPool(url, min_size=1, max_size=4, timeout=15, kwargs={"row_factory": dict_row, "prepare_threshold": None, "connect_timeout": 10,
+                                           "keepalives_idle": 10, "keepalives_interval": 5, "keepalives_count": 3},
                                    check=ConnectionPool.check_connection, open=True)
         self.day = tomorrow()
 
     def close(self) -> None:
         self.pool.close()
 
+    @staticmethod
+    def _retry(work, attempts: int = 3):
+        """Tries again when the connection drops. Only for work that is safe to repeat: reads and reset, never bookings."""
+        for attempt in range(1, attempts + 1):
+            try:
+                return work()
+            except OperationalError:
+                if attempt == attempts:
+                    raise
+                time.sleep(attempt)
+
     def _all(self, sql: str, params=()) -> list[dict]:
-        with self.pool.connection() as conn:
-            return conn.execute(sql, params).fetchall()
+        def read():
+            with self.pool.connection() as conn:
+                return conn.execute(sql, params).fetchall()
+        return self._retry(read)
 
     def _run(self, sql: str, params=()) -> None:
         with self.pool.connection() as conn:
@@ -28,20 +44,19 @@ class BookingDB:
     # ---- setup ----
     def reset(self) -> None:
         """Creates the tables again and loads the mock data, with visits dated tomorrow."""
+        self._retry(self._load)  # one transaction, so a failed try leaves nothing behind
+
+    def _load(self) -> None:
         data = json.loads((ROOT / "data" / "mock_data.json").read_text(encoding="utf-8"))
-        with self.pool.connection() as conn:
-            conn.execute((ROOT / "sql" / "schema.sql").read_text(encoding="utf-8"))
-            for row in data["technicians"]:
-                conn.execute("INSERT INTO technicians VALUES (%s, %s)", row)
-            for row in data["customers"]:
-                conn.execute("INSERT INTO customers (id, name, phone, address, language) VALUES (%s, %s, %s, %s, %s)", row)
-            for visit_id, customer, appliance, slot, technician in data["visits"]:
-                conn.execute("INSERT INTO visits (id, customer_id, appliance, visit_date, booked_slot) VALUES (%s, %s, %s, %s, %s)",
-                             (visit_id, customer, appliance, self.day, slot))
-                conn.execute("INSERT INTO schedule (technician_id, visit_date, slot, visit_id) VALUES (%s, %s, %s, %s)",
-                             (technician, self.day, slot, visit_id))
-            for row in data["waiting_list"]:
-                conn.execute("INSERT INTO waiting_list VALUES (%s, %s, %s, %s, %s, %s)", row)
+        with self.pool.connection() as conn, conn.cursor() as cur:  # executemany sends all rows in one go
+            cur.execute((ROOT / "sql" / "schema.sql").read_text(encoding="utf-8"))
+            cur.executemany("INSERT INTO technicians VALUES (%s, %s)", data["technicians"])
+            cur.executemany("INSERT INTO customers (id, name, phone, address, language) VALUES (%s, %s, %s, %s, %s)", data["customers"])
+            cur.executemany("INSERT INTO visits (id, customer_id, appliance, visit_date, booked_slot) VALUES (%s, %s, %s, %s, %s)",
+                            [(visit, customer, appliance, self.day, slot) for visit, customer, appliance, slot, _ in data["visits"]])
+            cur.executemany("INSERT INTO schedule (technician_id, visit_date, slot, visit_id) VALUES (%s, %s, %s, %s)",
+                            [(technician, self.day, slot, visit) for visit, _, _, slot, technician in data["visits"]])
+            cur.executemany("INSERT INTO waiting_list VALUES (%s, %s, %s, %s, %s, %s)", data["waiting_list"])
 
     # ---- calls ----
     def visit(self, visit_id: str) -> dict:
